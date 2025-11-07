@@ -1,0 +1,2057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZGOD OSINT Tool</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+        
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #111111;
+            --text-primary: #ff3333;
+            --text-secondary: #ff6666;
+            --accent: #ff3333;
+            --accent-glow: rgba(255, 51, 51, 0.5);
+            --border-color: #330000;
+            --button-bg: #220000;
+            --button-hover: #440000;
+            --error-color: #ff3333;
+            --success-color: #00ff00;
+            --glow-intensity: 0.7;
+        }
+        
+        .light-mode {
+            --bg-primary: #f0f0f0;
+            --bg-secondary: #ffffff;
+            --text-primary: #cc0000;
+            --text-secondary: #990000;
+            --accent: #cc0000;
+            --accent-glow: rgba(204, 0, 0, 0.3);
+            --border-color: #cccccc;
+            --button-bg: #ffe6e6;
+            --button-hover: #ffcccc;
+            --error-color: #cc0000;
+            --success-color: #008800;
+            --glow-intensity: 0.5;
+        }
+        
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        /* Matrix Background Effect */
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.1;
+        }
+        
+        .matrix-char {
+            position: absolute;
+            color: var(--accent);
+            font-size: 14px;
+            animation: matrixFall linear infinite;
+        }
+        
+        @keyframes matrixFall {
+            0% {
+                transform: translateY(-100px);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh);
+                opacity: 0;
+            }
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: var(--bg-secondary);
+            border-radius: 15px;
+            box-shadow: 0 0 30px var(--accent-glow);
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, var(--accent-glow), transparent);
+            animation: scanning 3s infinite;
+        }
+        
+        @keyframes scanning {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            text-shadow: 0 0 15px var(--accent-glow);
+            letter-spacing: 3px;
+        }
+        
+        .tagline {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            margin-bottom: 20px;
+            color: var(--text-secondary);
+        }
+        
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--button-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+        
+        .theme-toggle:hover {
+            background: var(--button-hover);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+        
+        .tool-container {
+            background: var(--bg-secondary);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 0 30px var(--accent-glow);
+            border: 1px solid var(--border-color);
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .tool-title {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--text-primary);
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+        
+        .search-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .option-btn {
+            width: 100%;
+            padding: 18px;
+            background: var(--button-bg);
+            border: 2px solid var(--accent);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 15px var(--accent-glow);
+            text-shadow: 0 0 5px var(--accent-glow);
+        }
+        
+        .option-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, var(--accent-glow), transparent);
+            transition: left 0.5s;
+        }
+        
+        .option-btn:hover::before {
+            left: 100%;
+        }
+        
+        .option-btn.active {
+            background: var(--button-hover);
+            border-color: var(--accent);
+            box-shadow: 0 0 20px var(--accent-glow);
+            transform: translateY(-3px);
+        }
+        
+        .option-btn:hover {
+            background: var(--button-hover);
+            transform: translateY(-3px);
+            box-shadow: 0 0 25px var(--accent-glow);
+        }
+
+        /* Special glowing effects for different buttons */
+        .option-btn:nth-child(1) {
+            animation: glowPulse1 2s infinite alternate;
+        }
+        
+        .option-btn:nth-child(2) {
+            animation: glowPulse2 2s infinite alternate;
+        }
+        
+        .option-btn:nth-child(3) {
+            animation: glowPulse3 2s infinite alternate;
+        }
+        
+        .option-btn:nth-child(4) {
+            animation: glowPulse4 2s infinite alternate;
+        }
+        
+        .option-btn:nth-child(5) {
+            animation: glowPulse5 2s infinite alternate;
+        }
+        
+        .option-btn:nth-child(6) {
+            animation: glowPulse6 2s infinite alternate;
+        }
+        
+        .option-btn:nth-child(7) {
+            animation: glowPulse7 2s infinite alternate;
+        }
+        
+        .option-btn:nth-child(8) {
+            animation: glowPulse8 2s infinite alternate;
+        }
+        
+        .option-btn:nth-child(9) {
+            animation: glowPulse9 2s infinite alternate;
+        }
+
+        @keyframes glowPulse1 {
+            0% { box-shadow: 0 0 15px rgba(255, 51, 51, var(--glow-intensity)); }
+            100% { box-shadow: 0 0 25px rgba(255, 51, 51, var(--glow-intensity)); }
+        }
+        
+        @keyframes glowPulse2 {
+            0% { box-shadow: 0 0 15px rgba(255, 153, 51, var(--glow-intensity)); }
+            100% { box-shadow: 0 0 25px rgba(255, 153, 51, var(--glow-intensity)); }
+        }
+        
+        @keyframes glowPulse3 {
+            0% { box-shadow: 0 0 15px rgba(255, 255, 51, var(--glow-intensity)); }
+            100% { box-shadow: 0 0 25px rgba(255, 255, 51, var(--glow-intensity)); }
+        }
+        
+        @keyframes glowPulse4 {
+            0% { box-shadow: 0 0 15px rgba(51, 255, 51, var(--glow-intensity)); }
+            100% { box-shadow: 0 0 25px rgba(51, 255, 51, var(--glow-intensity)); }
+        }
+        
+        @keyframes glowPulse5 {
+            0% { box-shadow: 0 0 15px rgba(51, 255, 255, var(--glow-intensity)); }
+            100% { box-shadow: 0 0 25px rgba(51, 255, 255, var(--glow-intensity)); }
+        }
+        
+        @keyframes glowPulse6 {
+            0% { box-shadow: 0 0 15px rgba(51, 51, 255, var(--glow-intensity)); }
+            100% { box-shadow: 0 0 25px rgba(51, 51, 255, var(--glow-intensity)); }
+        }
+        
+        @keyframes glowPulse7 {
+            0% { box-shadow: 0 0 15px rgba(153, 51, 255, var(--glow-intensity)); }
+            100% { box-shadow: 0 0 25px rgba(153, 51, 255, var(--glow-intensity)); }
+        }
+        
+        @keyframes glowPulse8 {
+            0% { box-shadow: 0 0 15px rgba(255, 51, 153, var(--glow-intensity)); }
+            100% { box-shadow: 0 0 25px rgba(255, 51, 153, var(--glow-intensity)); }
+        }
+        
+        @keyframes glowPulse9 {
+            0% { box-shadow: 0 0 15px rgba(255, 153, 153, var(--glow-intensity)); }
+            100% { box-shadow: 0 0 25px rgba(255, 153, 153, var(--glow-intensity)); }
+        }
+        
+        .input-group {
+            display: flex;
+            margin-bottom: 25px;
+        }
+        
+        input {
+            flex: 1;
+            padding: 18px 20px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px 0 0 10px;
+            font-size: 1.2rem;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            outline: none;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+        
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+        
+        button {
+            padding: 18px 30px;
+            background: var(--button-bg);
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+            border-radius: 0 10px 10px 0;
+            cursor: pointer;
+            font-size: 1.2rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+        
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, var(--accent-glow), transparent);
+            transition: left 0.5s;
+        }
+        
+        button:hover::before {
+            left: 100%;
+        }
+        
+        button:hover {
+            background: var(--button-hover);
+            border-color: var(--accent);
+            box-shadow: 0 0 20px var(--accent-glow);
+            transform: translateY(-3px);
+        }
+        
+        .result-container {
+            margin-top: 20px;
+            background: var(--bg-primary);
+            border-radius: 10px;
+            padding: 25px;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            border: 2px solid var(--border-color);
+            position: relative;
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+        
+        .result-row {
+            display: flex;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .result-label {
+            font-weight: bold;
+            width: 180px;
+            color: var(--text-secondary);
+        }
+        
+        .result-value {
+            flex: 1;
+            word-break: break-word;
+        }
+        
+        .no-data {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--error-color);
+            padding: 40px;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+        
+        .more-tools {
+            text-align: center;
+            margin-top: 30px;
+        }
+        
+        .more-tools-btn {
+            display: inline-block;
+            padding: 18px 35px;
+            background: var(--button-bg);
+            color: var(--text-primary);
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px var(--accent-glow);
+            border: 2px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .more-tools-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, var(--accent-glow), transparent);
+            transition: left 0.5s;
+        }
+        
+        .more-tools-btn:hover::before {
+            left: 100%;
+        }
+        
+        .more-tools-btn:hover {
+            background: var(--button-hover);
+            transform: translateY(-3px);
+            box-shadow: 0 0 25px var(--accent-glow);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            font-size: 1rem;
+            opacity: 0.7;
+            color: var(--text-secondary);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.5rem;
+        }
+        
+        .loading i {
+            margin-right: 10px;
+            animation: spin 1s linear infinite;
+            color: var(--accent);
+        }
+        
+        .credit {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 1rem;
+            color: var(--text-secondary);
+            opacity: 0.8;
+        }
+        
+        .numbers-count {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            color: var(--success-color);
+            font-weight: bold;
+        }
+        
+        .number-item {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--accent);
+        }
+        
+        .number-header {
+            font-weight: bold;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-size: 1.2rem;
+        }
+        
+        .created-by {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 1rem;
+            color: var(--accent);
+            font-weight: bold;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+        
+        .validation-error {
+            text-align: center;
+            padding: 25px;
+            color: var(--error-color);
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            margin-top: 10px;
+            border: 2px solid var(--error-color);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+        
+        .example-number {
+            color: var(--accent);
+            font-weight: bold;
+            margin-top: 10px;
+            font-size: 1.2rem;
+        }
+
+        /* Result Card Styles */
+        .result-card {
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 2px solid var(--border-color);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .result-card-title {
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin-bottom: 15px;
+            text-align: center;
+            text-shadow: 0 0 10px var(--accent-glow);
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .info-item {
+            background: var(--bg-primary);
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid var(--border-color);
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .tag {
+            background: var(--button-bg);
+            color: var(--text-primary);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .map-link {
+            display: inline-block;
+            margin-top: 10px;
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .map-link:hover {
+            text-decoration: underline;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 768px) {
+            .search-options {
+                grid-template-columns: 1fr;
+            }
+            
+            .input-group {
+                flex-direction: column;
+            }
+            
+            input, button {
+                width: 100%;
+                border-radius: 10px;
+                margin-bottom: 10px;
+            }
+            
+            .result-row {
+                flex-direction: column;
+            }
+            
+            .result-label {
+                width: 100%;
+                margin-bottom: 5px;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="matrix-bg" id="matrixBg"></div>
+    
+    <div class="container">
+        <header>
+            <h1>ZGOD OSINT</h1>
+            <p class="tagline">ADVANCED INFORMATION RETRIEVAL SYSTEM</p>
+            <button class="theme-toggle" id="themeToggle">
+                <i class="fas fa-moon"></i> DARK MODE
+            </button>
+        </header>
+        
+        <div class="tool-container">
+            <h2 class="tool-title">OSINT TOOL COLLECTION</h2>
+            
+            <div class="search-options">
+                <button class="option-btn active" id="phoneOption">
+                    <i class="fas fa-phone"></i> PHONE INFO
+                </button>
+                <button class="option-btn" id="cnicOption">
+                    <i class="fas fa-id-card"></i> CNIC INFO
+                </button>
+                <button class="option-btn" id="aadhaarOption">
+                    <i class="fas fa-tree"></i> AADHAAR FAMILY TREE
+                </button>
+                <button class="option-btn" id="indianPhoneOption">
+                    <i class="fas fa-mobile-alt"></i> INDIAN PHONE INFO
+                </button>
+                <button class="option-btn" id="vehicleOption">
+                    <i class="fas fa-car"></i> VEHICLE INFO
+                </button>
+                <button class="option-btn" id="upiOption">
+                    <i class="fas fa-money-bill-wave"></i> UPI INFO
+                </button>
+                <button class="option-btn" id="callTracerOption">
+                    <i class="fas fa-phone-alt"></i> CALL TRACER
+                </button>
+                <button class="option-btn" id="ipInfoOption">
+                    <i class="fas fa-globe"></i> IP INFO
+                </button>
+                <button class="option-btn" id="onionOption">
+                    <i class="fas fa-user-secret"></i> ONION SITE INFO
+                </button>
+            </div>
+            
+            <div class="input-group">
+                <input type="text" id="searchInput" placeholder="ENTER 11-DIGIT PHONE NUMBER" maxlength="11">
+                <button id="searchBtn">INITIATE SCAN</button>
+            </div>
+            
+            <div class="result-container" id="resultContainer">
+                <div class="no-data">AWAITING INPUT... READY TO SCAN</div>
+            </div>
+            
+            <div class="more-tools">
+                <a href="https://t.me/batman_time" class="more-tools-btn" target="_blank">
+                    <i class="fab fa-telegram"></i> CONTACT @batman_time
+                </a>
+            </div>
+            
+            <div class="created-by">
+                SYSTEM POWERED BY Batman 🦇
+            </div>
+        </div>
+        
+        <footer>
+            <p>ZGOD OSINT &copy; 2023 | ALL RIGHTS RESERVED</p>
+            <p>ADVANCED INFORMATION RETRIEVAL SYSTEM</p>
+            <p class="credit">CREDIT: Batman 🦇</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Matrix background effect
+            function createMatrixEffect() {
+                const matrixBg = document.getElementById('matrixBg');
+                const chars = '01010101010101010101010101010101ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$#@%&';
+                
+                for (let i = 0; i < 50; i++) {
+                    const char = document.createElement('div');
+                    char.className = 'matrix-char';
+                    char.textContent = chars[Math.floor(Math.random() * chars.length)];
+                    char.style.left = Math.random() * 100 + 'vw';
+                    char.style.animationDuration = (Math.random() * 10 + 5) + 's';
+                    char.style.animationDelay = Math.random() * 5 + 's';
+                    matrixBg.appendChild(char);
+                }
+            }
+            
+            createMatrixEffect();
+            
+            // Theme toggle
+            const themeToggle = document.getElementById('themeToggle');
+            themeToggle.addEventListener('click', function() {
+                document.body.classList.toggle('light-mode');
+                if (document.body.classList.contains('light-mode')) {
+                    themeToggle.innerHTML = '<i class="fas fa-sun"></i> LIGHT MODE';
+                } else {
+                    themeToggle.innerHTML = '<i class="fas fa-moon"></i> DARK MODE';
+                }
+            });
+            
+            const searchBtn = document.getElementById('searchBtn');
+            const searchInput = document.getElementById('searchInput');
+            const resultContainer = document.getElementById('resultContainer');
+            const optionButtons = document.querySelectorAll('.option-btn');
+            
+            let searchType = 'phone'; // Default search type
+            
+            // Event listeners for search type selection
+            optionButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    optionButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    searchType = this.id.replace('Option', '');
+                    
+                    // Update placeholder and maxlength based on search type
+                    switch(searchType) {
+                        case 'phone':
+                            searchInput.placeholder = 'ENTER 11-DIGIT PHONE NUMBER';
+                            searchInput.maxLength = 11;
+                            break;
+                        case 'cnic':
+                            searchInput.placeholder = 'ENTER 13-DIGIT CNIC NUMBER';
+                            searchInput.maxLength = 13;
+                            break;
+                        case 'aadhaar':
+                            searchInput.placeholder = 'ENTER 12-DIGIT AADHAAR NUMBER';
+                            searchInput.maxLength = 12;
+                            break;
+                        case 'indianPhone':
+                            searchInput.placeholder = 'ENTER 10-DIGIT INDIAN PHONE NUMBER';
+                            searchInput.maxLength = 10;
+                            break;
+                        case 'vehicle':
+                            searchInput.placeholder = 'ENTER 10-DIGIT VEHICLE REGISTRATION';
+                            searchInput.maxLength = 10;
+                            break;
+                        case 'upi':
+                            searchInput.placeholder = 'ENTER UPI ID (e.g. user@paytm)';
+                            searchInput.maxLength = 50;
+                            break;
+                        case 'callTracer':
+                            searchInput.placeholder = 'ENTER 10-DIGIT PHONE NUMBER';
+                            searchInput.maxLength = 10;
+                            break;
+                        case 'ipInfo':
+                            searchInput.placeholder = 'ENTER IP ADDRESS';
+                            searchInput.maxLength = 15;
+                            break;
+                        case 'onion':
+                            searchInput.placeholder = 'ENTER ONION URL (without .onion)';
+                            searchInput.maxLength = 100;
+                            break;
+                    }
+                    
+                    searchInput.value = '';
+                    resultContainer.innerHTML = `<div class="no-data">ENTER ${searchInput.placeholder}</div>`;
+                });
+            });
+            
+            searchBtn.addEventListener('click', searchInfo);
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    searchInfo();
+                }
+            });
+            
+            function searchInfo() {
+                const searchValue = searchInput.value.trim();
+                
+                if (!searchValue) {
+                    showError(`PLEASE ENTER A VALID ${getSearchTypeName()}`);
+                    return;
+                }
+                
+                // Input validation based on search type
+                let validationError = validateInput(searchValue, searchType);
+                if (validationError) {
+                    showValidationError(validationError.title, validationError.message, validationError.example);
+                    return;
+                }
+                
+                // Show loading state
+                resultContainer.innerHTML = `
+                    <div class="loading">
+                        <i class="fas fa-spinner"></i> ${getLoadingMessage()} PLEASE WAIT
+                    </div>
+                `;
+                
+                // Call appropriate API based on search type
+                switch(searchType) {
+                    case 'phone':
+                    case 'cnic':
+                        searchByNumber(searchValue, searchType);
+                        break;
+                    case 'aadhaar':
+                        searchAadhaarFamilyTree(searchValue);
+                        break;
+                    case 'indianPhone':
+                        searchIndianPhoneInfo(searchValue);
+                        break;
+                    case 'vehicle':
+                        searchVehicleInfo(searchValue);
+                        break;
+                    case 'upi':
+                        searchUpiInfo(searchValue);
+                        break;
+                    case 'callTracer':
+                        searchCallTracerInfo(searchValue);
+                        break;
+                    case 'ipInfo':
+                        searchIpInfo(searchValue);
+                        break;
+                    case 'onion':
+                        searchOnionInfo(searchValue);
+                        break;
+                }
+            }
+            
+            function getSearchTypeName() {
+                switch(searchType) {
+                    case 'phone': return 'PHONE NUMBER';
+                    case 'cnic': return 'CNIC NUMBER';
+                    case 'aadhaar': return 'AADHAAR NUMBER';
+                    case 'indianPhone': return 'INDIAN PHONE NUMBER';
+                    case 'vehicle': return 'VEHICLE REGISTRATION NUMBER';
+                    case 'upi': return 'UPI ID';
+                    case 'callTracer': return 'PHONE NUMBER';
+                    case 'ipInfo': return 'IP ADDRESS';
+                    case 'onion': return 'ONION URL';
+                    default: return 'INPUT';
+                }
+            }
+            
+            function getLoadingMessage() {
+                switch(searchType) {
+                    case 'phone':
+                    case 'cnic': return 'SCANNING DATABASE';
+                    case 'aadhaar': return 'GENERATING FAMILY TREE';
+                    case 'indianPhone': return 'FETCHING INDIAN PHONE INFO';
+                    case 'vehicle': return 'SEARCHING VEHICLE DATABASE';
+                    case 'upi': return 'ANALYZING UPI INFORMATION';
+                    case 'callTracer': return 'TRACING CALL INFORMATION';
+                    case 'ipInfo': return 'GATHERING IP INFORMATION';
+                    case 'onion': return 'SCANNING ONION NETWORK';
+                    default: return 'PROCESSING REQUEST';
+                }
+            }
+            
+            function validateInput(value, type) {
+                switch(type) {
+                    case 'phone':
+                        if (!/^\d+$/.test(value)) {
+                            return {
+                                title: 'INVALID PHONE NUMBER',
+                                message: 'Phone number should contain only digits',
+                                example: '03123456789'
+                            };
+                        }
+                        if (value.length !== 11) {
+                            return {
+                                title: 'INVALID PHONE NUMBER LENGTH',
+                                message: 'Phone number must be exactly 11 digits',
+                                example: '03123456789'
+                            };
+                        }
+                        break;
+                    case 'cnic':
+                        if (!/^\d+$/.test(value)) {
+                            return {
+                                title: 'INVALID CNIC NUMBER',
+                                message: 'CNIC should contain only digits',
+                                example: '0000000000000'
+                            };
+                        }
+                        if (value.length !== 13) {
+                            return {
+                                title: 'INVALID CNIC LENGTH',
+                                message: 'CNIC must be exactly 13 digits',
+                                example: '0000000000000'
+                            };
+                        }
+                        break;
+                    case 'aadhaar':
+                        if (!/^\d+$/.test(value)) {
+                            return {
+                                title: 'INVALID AADHAAR NUMBER',
+                                message: 'Aadhaar should contain only digits',
+                                example: '123456789012'
+                            };
+                        }
+                        if (value.length !== 12) {
+                            return {
+                                title: 'INVALID AADHAAR LENGTH',
+                                message: 'Aadhaar must be exactly 12 digits',
+                                example: '123456789012'
+                            };
+                        }
+                        break;
+                    case 'indianPhone':
+                        if (!/^\d+$/.test(value)) {
+                            return {
+                                title: 'INVALID INDIAN PHONE NUMBER',
+                                message: 'Indian phone number should contain only digits',
+                                example: '9889662072'
+                            };
+                        }
+                        if (value.length !== 10) {
+                            return {
+                                title: 'INVALID PHONE NUMBER LENGTH',
+                                message: 'Indian phone number must be exactly 10 digits',
+                                example: '9889662072'
+                            };
+                        }
+                        break;
+                    case 'vehicle':
+                        if (value.length < 5) {
+                            return {
+                                title: 'INVALID VEHICLE REGISTRATION',
+                                message: 'Vehicle registration must be at least 5 characters',
+                                example: 'UP53DY4138'
+                            };
+                        }
+                        break;
+                    case 'callTracer':
+                        if (!/^\d+$/.test(value)) {
+                            return {
+                                title: 'INVALID PHONE NUMBER',
+                                message: 'Phone number should contain only digits',
+                                example: '8924012983'
+                            };
+                        }
+                        if (value.length !== 10) {
+                            return {
+                                title: 'INVALID PHONE NUMBER LENGTH',
+                                message: 'Phone number must be exactly 10 digits',
+                                example: '8924012983'
+                            };
+                        }
+                        break;
+                    case 'ipInfo':
+                        if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value)) {
+                            return {
+                                title: 'INVALID IP ADDRESS',
+                                message: 'Please enter a valid IPv4 address',
+                                example: '49.43.112.240'
+                            };
+                        }
+                        break;
+                }
+                return null;
+            }
+            
+            // API Functions for different search types
+            
+            function searchByNumber(searchValue, type) {
+                const apiUrl = `https://fam-official.serv00.net/api/database.php?number=${searchValue}`;
+                
+                fetchWithCorsProxy(apiUrl)
+                    .then(data => {
+                        console.log('API Response:', data);
+                        handleApiResponse(data, type, searchValue);
+                    })
+                    .catch(error => {
+                        console.error('Error fetching data:', error);
+                        showError('DATABASE CONNECTION FAILED. TRY AGAIN.');
+                    });
+            }
+            
+            function searchAadhaarFamilyTree(aadhaarNumber) {
+                const apiUrl = `https://khandankanaam.alphaapi.workers.dev/fetch?key=paidchx&aadhaar=${aadhaarNumber}`;
+                
+                fetch(apiUrl)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        console.log('Aadhaar API Response:', data);
+                        displayAadhaarData(data, aadhaarNumber);
+                    })
+                    .catch(error => {
+                        console.error('Error fetching Aadhaar data:', error);
+                        // Try with proxy
+                        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(apiUrl)}`;
+                        fetch(proxyUrl)
+                            .then(response => {
+                                if (!response.ok) {
+                                    throw new Error('Proxy fetch failed');
+                                }
+                                return response.json();
+                            })
+                            .then(data => {
+                                console.log('Proxy Aadhaar API Response:', data);
+                                displayAadhaarData(data, aadhaarNumber);
+                            })
+                            .catch(proxyError => {
+                                console.error('Proxy Aadhaar fetch failed:', proxyError);
+                                showError('AADHAAR INFO FETCH FAILED. TRY AGAIN.');
+                            });
+                    });
+            }
+            
+            function searchIndianPhoneInfo(phoneNumber) {
+                const apiUrl = `https://numapi.anshapi.workers.dev/?num=${phoneNumber}`;
+                
+                fetchWithCorsProxy(apiUrl)
+                    .then(data => {
+                        console.log('Indian Phone API Response:', data);
+                        displayIndianPhoneInfo(data);
+                    })
+                    .catch(error => {
+                        console.error('Error fetching Indian phone data:', error);
+                        showError('INDIAN PHONE INFO FETCH FAILED. TRY AGAIN.');
+                    });
+            }
+            
+            function searchVehicleInfo(registrationNumber) {
+                const apiUrl = `https://osintapi.anshapi.workers.dev/?rc=${registrationNumber}&merge=true`;
+                
+                fetchWithCorsProxy(apiUrl)
+                    .then(data => {
+                        console.log('Vehicle API Response:', data);
+                        displayVehicleInfo(data);
+                    })
+                    .catch(error => {
+                        console.error('Error fetching vehicle data:', error);
+                        showError('VEHICLE INFO FETCH FAILED. TRY AGAIN.');
+                    });
+            }
+            
+            function searchUpiInfo(upiId) {
+                const apiUrl = `https://upi.lucifer-c4f.workers.dev/lucifer/upi?id=${upiId}&key=lucifer`;
+                
+                fetch(apiUrl)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        console.log('UPI API Response:', data);
+                        displayUpiInfo(data);
+                    })
+                    .catch(error => {
+                        console.error('Error fetching UPI data:', error);
+                        // Try with proxy
+                        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(apiUrl)}`;
+                        fetch(proxyUrl)
+                            .then(response => {
+                                if (!response.ok) {
+                                    throw new Error('Proxy fetch failed');
+                                }
+                                return response.json();
+                            })
+                            .then(data => {
+                                console.log('Proxy UPI API Response:', data);
+                                displayUpiInfo(data);
+                            })
+                            .catch(proxyError => {
+                                console.error('Proxy UPI fetch failed:', proxyError);
+                                showError('UPI INFO FETCH FAILED. TRY AGAIN.');
+                            });
+                    });
+            }
+            
+            function searchCallTracerInfo(phoneNumber) {
+                const apiUrl = `https://calltracerinfoapi.vercel.app/api?number=${phoneNumber}`;
+                
+                fetchWithCorsProxy(apiUrl)
+                    .then(data => {
+                        console.log('Call Tracer API Response:', data);
+                        displayCallTracerInfo(data);
+                    })
+                    .catch(error => {
+                        console.error('Error fetching call tracer data:', error);
+                        showError('CALL TRACER INFO FETCH FAILED. TRY AGAIN.');
+                    });
+            }
+            
+            function searchIpInfo(ipAddress) {
+                const apiUrl = `http://ip-api.com/json/${ipAddress}`;
+                
+                fetch(apiUrl)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        console.log('IP API Response:', data);
+                        displayIpInfo(data);
+                    })
+                    .catch(error => {
+                        console.error('Error fetching IP data:', error);
+                        // Try with proxy
+                        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(apiUrl)}`;
+                        fetch(proxyUrl)
+                            .then(response => {
+                                if (!response.ok) {
+                                    throw new Error('Proxy fetch failed');
+                                }
+                                return response.json();
+                            })
+                            .then(data => {
+                                console.log('Proxy IP API Response:', data);
+                                displayIpInfo(data);
+                            })
+                            .catch(proxyError => {
+                                console.error('Proxy IP fetch failed:', proxyError);
+                                showError('IP INFO FETCH FAILED. TRY AGAIN.');
+                            });
+                    });
+            }
+            
+            function searchOnionInfo(onionUrl) {
+                // Add .onion extension if not present
+                if (!onionUrl.endsWith('.onion')) {
+                    onionUrl += '.onion';
+                }
+                
+                const apiUrl = `https://onion.ail-project.org/api/lookup/${onionUrl}`;
+                
+                fetchWithCorsProxy(apiUrl)
+                    .then(data => {
+                        console.log('Onion API Response:', data);
+                        displayOnionInfo(data);
+                    })
+                    .catch(error => {
+                        console.error('Error fetching onion data:', error);
+                        showError('ONION SITE INFO FETCH FAILED. TRY AGAIN.');
+                    });
+            }
+            
+            // CORS Proxy function to handle API requests
+            function fetchWithCorsProxy(url) {
+                return new Promise((resolve, reject) => {
+                    // Try direct fetch first
+                    fetch(url)
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error('Network response was not ok');
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            resolve(data);
+                        })
+                        .catch(error => {
+                            console.log('Direct fetch failed, trying CORS proxy:', error);
+                            // Try with CORS proxy
+                            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+                            fetch(proxyUrl)
+                                .then(response => {
+                                    if (!response.ok) {
+                                        throw new Error('Proxy fetch failed');
+                                    }
+                                    return response.json();
+                                })
+                                .then(data => {
+                                    resolve(data);
+                                })
+                                .catch(proxyError => {
+                                    console.error('Proxy fetch failed:', proxyError);
+                                    reject(proxyError);
+                                });
+                        });
+                });
+            }
+            
+            // Display Functions for different result types
+            
+            function handleApiResponse(data, type, searchValue) {
+                // Check if API returned success and has data
+                if (data && data.success && data.data && data.data.length > 0) {
+                    if (type === 'cnic') {
+                        // For CNIC search, show all numbers associated with this CNIC
+                        displayMultipleResults(data.data, searchValue);
+                    } else {
+                        // For phone search, show single result
+                        displaySingleResult(data.data[0]);
+                    }
+                } else {
+                    showNoData();
+                }
+            }
+            
+            function displaySingleResult(userData) {
+                const name = userData.name || "DATA NOT AVAILABLE";
+                const number = userData.number || "DATA NOT AVAILABLE";
+                const cnic = userData.cnic || "DATA NOT AVAILABLE";
+                const address = userData.address || "DATA NOT AVAILABLE";
+                
+                resultContainer.innerHTML = `
+                    <div class="result-card">
+                        <div class="result-card-title">PHONE INFORMATION</div>
+                        <div class="result-row">
+                            <div class="result-label">NAME:</div>
+                            <div class="result-value">${name}</div>
+                        </div>
+                        <div class="result-row">
+                            <div class="result-label">NUMBER:</div>
+                            <div class="result-value">${number}</div>
+                        </div>
+                        <div class="result-row">
+                            <div class="result-label">CNIC:</div>
+                            <div class="result-value">${cnic}</div>
+                        </div>
+                        <div class="result-row">
+                            <div class="result-label">ADDRESS:</div>
+                            <div class="result-value">${address}</div>
+                        </div>
+                    </div>
+                    <div class="credit">CREDIT: Batman 🦇</div>
+                `;
+            }
+            
+            function displayMultipleResults(userDataArray, cnicNumber) {
+                const numbersCount = userDataArray.length;
+                
+                let resultsHTML = `
+                    <div class="numbers-count">
+                        <i class="fas fa-mobile-alt"></i> TOTAL ${numbersCount} NUMBER(S) FOUND FOR CNIC: ${cnicNumber}
+                    </div>
+                `;
+                
+                userDataArray.forEach((userData, index) => {
+                    const name = userData.name || "DATA NOT AVAILABLE";
+                    const number = userData.number || "DATA NOT AVAILABLE";
+                    const cnic = userData.cnic || "DATA NOT AVAILABLE";
+                    const address = userData.address || "DATA NOT AVAILABLE";
+                    
+                    resultsHTML += `
+                        <div class="number-item">
+                            <div class="number-header">NUMBER ${index + 1}: ${number}</div>
+                            <div class="result-row">
+                                <div class="result-label">NAME:</div>
+                                <div class="result-value">${name}</div>
+                            </div>
+                            <div class="result-row">
+                                <div class="result-label">CNIC:</div>
+                                <div class="result-value">${cnic}</div>
+                            </div>
+                            <div class="result-row">
+                                <div class="result-label">ADDRESS:</div>
+                                <div class="result-value">${address}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                resultsHTML += `<div class="credit">CREDIT: Batman 🦇</div>`;
+                
+                resultContainer.innerHTML = resultsHTML;
+            }
+            
+            function displayAadhaarData(data, aadhaarNumber) {
+                if (!data) {
+                    showNoData();
+                    return;
+                }
+
+                let aadhaarHTML = `
+                    <div class="result-card">
+                        <div class="result-card-title">AADHAAR FAMILY INFORMATION</div>
+                        <div class="result-row">
+                            <div class="result-label">AADHAAR NUMBER:</div>
+                            <div class="result-value">${aadhaarNumber}</div>
+                        </div>
+                `;
+                
+                if (data.homeStateName) {
+                    aadhaarHTML += `
+                        <div class="result-row">
+                            <div class="result-label">STATE:</div>
+                            <div class="result-value">${data.homeStateName} ${data.homeStateCode ? `(${data.homeStateCode})` : ''}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.homeDistName) {
+                    aadhaarHTML += `
+                        <div class="result-row">
+                            <div class="result-label">DISTRICT:</div>
+                            <div class="result-value">${data.homeDistName} ${data.districtCode ? `(${data.districtCode})` : ''}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.rcId) {
+                    aadhaarHTML += `
+                        <div class="result-row">
+                            <div class="result-label">RC ID:</div>
+                            <div class="result-value">${data.rcId}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.fpsId) {
+                    aadhaarHTML += `
+                        <div class="result-row">
+                            <div class="result-label">FPS ID:</div>
+                            <div class="result-value">${data.fpsId}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.schemeName) {
+                    aadhaarHTML += `
+                        <div class="result-row">
+                            <div class="result-label">SCHEME:</div>
+                            <div class="result-value">${data.schemeName} ${data.schemeId ? `(${data.schemeId})` : ''}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.dup_uid_status) {
+                    aadhaarHTML += `
+                        <div class="result-row">
+                            <div class="result-label">DUPLICATE UID STATUS:</div>
+                            <div class="result-value">${data.dup_uid_status}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.allowed_onorc) {
+                    aadhaarHTML += `
+                        <div class="result-row">
+                            <div class="result-label">ONORC ALLOWED:</div>
+                            <div class="result-value">${data.allowed_onorc}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.address) {
+                    aadhaarHTML += `
+                        <div class="result-row">
+                            <div class="result-label">ADDRESS:</div>
+                            <div class="result-value">${data.address}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.memberDetailsList && data.memberDetailsList.length > 0) {
+                    aadhaarHTML += `
+                        <div class="result-row">
+                            <div class="result-label">FAMILY MEMBERS:</div>
+                            <div class="result-value">
+                                <div class="info-grid">
+                    `;
+                    
+                    data.memberDetailsList.forEach(member => {
+                        aadhaarHTML += `
+                            <div class="info-item">
+                                <div class="info-label">NAME</div>
+                                <div class="info-value">${member.memberName}</div>
+                                <div class="info-label">MEMBER ID</div>
+                                <div class="info-value">${member.memberId}</div>
+                                <div class="info-label">RELATIONSHIP</div>
+                                <div class="info-value">${member.releationship_name}</div>
+                                <div class="info-label">UID STATUS</div>
+                                <div class="info-value">${member.uid}</div>
+                                <div class="info-label">RELATIONSHIP CODE</div>
+                                <div class="info-value">${member.relationship_code}</div>
+                            </div>
+                        `;
+                    });
+                    
+                    aadhaarHTML += `
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                aadhaarHTML += `</div><div class="credit">CREDIT: Batman 🦇</div>`;
+                
+                resultContainer.innerHTML = aadhaarHTML;
+            }
+            
+            function displayIndianPhoneInfo(data) {
+                if (!data || !data.success || !data.result || data.result.length === 0) {
+                    showNoData();
+                    return;
+                }
+                
+                const result = data.result[0];
+                
+                let phoneHTML = `
+                    <div class="result-card">
+                        <div class="result-card-title">INDIAN PHONE INFORMATION</div>
+                        <div class="info-grid">
+                `;
+                
+                if (result.mobile) {
+                    phoneHTML += `
+                        <div class="info-item">
+                            <div class="info-label">MOBILE NUMBER</div>
+                            <div class="info-value">${result.mobile}</div>
+                        </div>
+                    `;
+                }
+                
+                if (result.name) {
+                    phoneHTML += `
+                        <div class="info-item">
+                            <div class="info-label">NAME</div>
+                            <div class="info-value">${result.name}</div>
+                        </div>
+                    `;
+                }
+                
+                if (result.father_name) {
+                    phoneHTML += `
+                        <div class="info-item">
+                            <div class="info-label">FATHER'S NAME</div>
+                            <div class="info-value">${result.father_name}</div>
+                        </div>
+                    `;
+                }
+                
+                if (result.address) {
+                    phoneHTML += `
+                        <div class="info-item">
+                            <div class="info-label">ADDRESS</div>
+                            <div class="info-value">${result.address}</div>
+                        </div>
+                    `;
+                }
+                
+                if (result.circle) {
+                    phoneHTML += `
+                        <div class="info-item">
+                            <div class="info-label">CIRCLE</div>
+                            <div class="info-value">${result.circle}</div>
+                        </div>
+                    `;
+                }
+                
+                if (result.id_number) {
+                    phoneHTML += `
+                        <div class="info-item">
+                            <div class="info-label">ID NUMBER</div>
+                            <div class="info-value">${result.id_number}</div>
+                        </div>
+                    `;
+                }
+                
+                if (result.alt_mobile) {
+                    phoneHTML += `
+                        <div class="info-item">
+                            <div class="info-label">ALTERNATE MOBILE</div>
+                            <div class="info-value">${result.alt_mobile || 'N/A'}</div>
+                        </div>
+                    `;
+                }
+                
+                if (result.email) {
+                    phoneHTML += `
+                        <div class="info-item">
+                            <div class="info-label">EMAIL</div>
+                            <div class="info-value">${result.email || 'N/A'}</div>
+                        </div>
+                    `;
+                }
+                
+                phoneHTML += `
+                        </div>
+                    </div>
+                    <div class="credit">CREDIT: Batman 🦇</div>
+                `;
+                
+                resultContainer.innerHTML = phoneHTML;
+            }
+            
+            function displayVehicleInfo(data) {
+                if (!data || !data.success || !data.merged || !data.merged.rc) {
+                    showNoData();
+                    return;
+                }
+                
+                const rc = data.merged.rc;
+                
+                let vehicleHTML = `
+                    <div class="result-card">
+                        <div class="result-card-title">VEHICLE INFORMATION</div>
+                `;
+                
+                if (rc.registration_number) {
+                    vehicleHTML += `
+                        <div class="result-row">
+                            <div class="result-label">REGISTRATION NUMBER</div>
+                            <div class="result-value">${rc.registration_number}</div>
+                        </div>
+                    `;
+                }
+                
+                if (rc['Basic Card Info']) {
+                    const basicInfo = rc['Basic Card Info'];
+                    vehicleHTML += `
+                        <div class="result-row">
+                            <div class="result-label">BASIC INFORMATION</div>
+                            <div class="result-value">
+                                <div class="info-grid">
+                    `;
+                    
+                    if (basicInfo.Code) {
+                        vehicleHTML += `
+                            <div class="info-item">
+                                <div class="info-label">CODE</div>
+                                <div class="info-value">${basicInfo.Code}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (basicInfo['City Name']) {
+                        vehicleHTML += `
+                            <div class="info-item">
+                                <div class="info-label">CITY</div>
+                                <div class="info-value">${basicInfo['City Name']}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (basicInfo.Address) {
+                        vehicleHTML += `
+                            <div class="info-item">
+                                <div class="info-label">ADDRESS</div>
+                                <div class="info-value">${basicInfo.Address}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    vehicleHTML += `
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                if (rc['Other Information']) {
+                    const otherInfo = rc['Other Information'];
+                    vehicleHTML += `
+                        <div class="result-row">
+                            <div class="result-label">OTHER INFORMATION</div>
+                            <div class="result-value">
+                                <div class="info-grid">
+                    `;
+                    
+                    if (otherInfo['Cubic Capacity']) {
+                        vehicleHTML += `
+                            <div class="info-item">
+                                <div class="info-label">CUBIC CAPACITY</div>
+                                <div class="info-value">${otherInfo['Cubic Capacity']}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (otherInfo['Seating Capacity']) {
+                        vehicleHTML += `
+                            <div class="info-item">
+                                <div class="info-label">SEATING CAPACITY</div>
+                                <div class="info-value">${otherInfo['Seating Capacity']}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (otherInfo['Financer Name']) {
+                        vehicleHTML += `
+                            <div class="info-item">
+                                <div class="info-label">FINANCER NAME</div>
+                                <div class="info-value">${otherInfo['Financer Name']}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    vehicleHTML += `
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                vehicleHTML += `</div><div class="credit">CREDIT: Batman 🦇</div>`;
+                
+                resultContainer.innerHTML = vehicleHTML;
+            }
+            
+            function displayUpiInfo(data) {
+                if (!data || !data.success || !data.data) {
+                    showNoData();
+                    return;
+                }
+                
+                // Extract the nested data structure
+                const upiData = data.data.data || data.data;
+                
+                let upiHTML = `
+                    <div class="result-card">
+                        <div class="result-card-title">UPI INFORMATION</div>
+                `;
+                
+                if (upiData.vpa_details) {
+                    const vpaDetails = upiData.vpa_details;
+                    upiHTML += `
+                        <div class="result-row">
+                            <div class="result-label">VPA DETAILS</div>
+                            <div class="result-value">
+                                <div class="info-grid">
+                    `;
+                    
+                    if (vpaDetails.vpa) {
+                        upiHTML += `
+                            <div class="info-item">
+                                <div class="info-label">VPA</div>
+                                <div class="info-value">${vpaDetails.vpa}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (vpaDetails.name) {
+                        upiHTML += `
+                            <div class="info-item">
+                                <div class="info-label">NAME</div>
+                                <div class="info-value">${vpaDetails.name}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (vpaDetails.ifsc) {
+                        upiHTML += `
+                            <div class="info-item">
+                                <div class="info-label">IFSC</div>
+                                <div class="info-value">${vpaDetails.ifsc}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    upiHTML += `
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                if (upiData.bank_details_raw) {
+                    const bankDetails = upiData.bank_details_raw;
+                    upiHTML += `
+                        <div class="result-row">
+                            <div class="result-label">BANK DETAILS</div>
+                            <div class="result-value">
+                                <div class="info-grid">
+                    `;
+                    
+                    if (bankDetails.BANK) {
+                        upiHTML += `
+                            <div class="info-item">
+                                <div class="info-label">BANK</div>
+                                <div class="info-value">${bankDetails.BANK}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (bankDetails.BRANCH) {
+                        upiHTML += `
+                            <div class="info-item">
+                                <div class="info-label">BRANCH</div>
+                                <div class="info-value">${bankDetails.BRANCH}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (bankDetails.ADDRESS) {
+                        upiHTML += `
+                            <div class="info-item">
+                                <div class="info-label">ADDRESS</div>
+                                <div class="info-value">${bankDetails.ADDRESS}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (bankDetails.STATE) {
+                        upiHTML += `
+                            <div class="info-item">
+                                <div class="info-label">STATE</div>
+                                <div class="info-value">${bankDetails.STATE}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (bankDetails.CITY) {
+                        upiHTML += `
+                            <div class="info-item">
+                                <div class="info-label">CITY</div>
+                                <div class="info-value">${bankDetails.CITY}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (bankDetails.DISTRICT) {
+                        upiHTML += `
+                            <div class="info-item">
+                                <div class="info-label">DISTRICT</div>
+                                <div class="info-value">${bankDetails.DISTRICT}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (bankDetails.IFSC) {
+                        upiHTML += `
+                            <div class="info-item">
+                                <div class="info-label">IFSC</div>
+                                <div class="info-value">${bankDetails.IFSC}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (bankDetails.CONTACT) {
+                        upiHTML += `
+                            <div class="info-item">
+                                <div class="info-label">CONTACT</div>
+                                <div class="info-value">${bankDetails.CONTACT}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    upiHTML += `
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                upiHTML += `</div><div class="credit">CREDIT: Batman 🦇</div>`;
+                
+                resultContainer.innerHTML = upiHTML;
+            }
+            
+            function displayCallTracerInfo(data) {
+                if (!data || Object.keys(data).length === 0) {
+                    showNoData();
+                    return;
+                }
+                
+                let callTracerHTML = `
+                    <div class="result-card">
+                        <div class="result-card-title">CALL TRACER INFORMATION</div>
+                        <div class="info-grid">
+                `;
+                
+                // Display all available fields from the API response
+                for (const [key, value] of Object.entries(data)) {
+                    if (value && value !== "NA" && value !== "N/A") {
+                        callTracerHTML += `
+                            <div class="info-item">
+                                <div class="info-label">${key.toUpperCase().replace(/_/g, ' ')}</div>
+                                <div class="info-value">${value}</div>
+                            </div>
+                        `;
+                    }
+                }
+                
+                callTracerHTML += `
+                        </div>
+                    </div>
+                    <div class="credit">CREDIT: Batman 🦇</div>
+                `;
+                
+                resultContainer.innerHTML = callTracerHTML;
+            }
+            
+            function displayIpInfo(data) {
+                if (!data || data.status !== 'success') {
+                    showNoData();
+                    return;
+                }
+                
+                let ipHTML = `
+                    <div class="result-card">
+                        <div class="result-card-title">IP ADDRESS INFORMATION</div>
+                        <div class="info-grid">
+                `;
+                
+                if (data.query) {
+                    ipHTML += `
+                        <div class="info-item">
+                            <div class="info-label">IP ADDRESS</div>
+                            <div class="info-value">${data.query}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.country) {
+                    ipHTML += `
+                        <div class="info-item">
+                            <div class="info-label">COUNTRY</div>
+                            <div class="info-value">${data.country} (${data.countryCode || ''})</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.regionName) {
+                    ipHTML += `
+                        <div class="info-item">
+                            <div class="info-label">REGION</div>
+                            <div class="info-value">${data.regionName} (${data.region || ''})</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.city) {
+                    ipHTML += `
+                        <div class="info-item">
+                            <div class="info-label">CITY</div>
+                            <div class="info-value">${data.city}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.zip) {
+                    ipHTML += `
+                        <div class="info-item">
+                            <div class="info-label">ZIP CODE</div>
+                            <div class="info-value">${data.zip}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.lat && data.lon) {
+                    ipHTML += `
+                        <div class="info-item">
+                            <div class="info-label">COORDINATES</div>
+                            <div class="info-value">${data.lat}, ${data.lon}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.timezone) {
+                    ipHTML += `
+                        <div class="info-item">
+                            <div class="info-label">TIMEZONE</div>
+                            <div class="info-value">${data.timezone}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.isp) {
+                    ipHTML += `
+                        <div class="info-item">
+                            <div class="info-label">ISP</div>
+                            <div class="info-value">${data.isp}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.org) {
+                    ipHTML += `
+                        <div class="info-item">
+                            <div class="info-label">ORGANIZATION</div>
+                            <div class="info-value">${data.org}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.as) {
+                    ipHTML += `
+                        <div class="info-item">
+                            <div class="info-label">AS</div>
+                            <div class="info-value">${data.as}</div>
+                        </div>
+                    `;
+                }
+                
+                ipHTML += `
+                        </div>
+                    </div>
+                    <div class="credit">CREDIT: Batman 🦇</div>
+                `;
+                
+                resultContainer.innerHTML = ipHTML;
+            }
+            
+            function displayOnionInfo(data) {
+                if (!data || !data.id) {
+                    showNoData();
+                    return;
+                }
+                
+                let onionHTML = `
+                    <div class="result-card">
+                        <div class="result-card-title">ONION SITE INFORMATION</div>
+                `;
+                
+                if (data.id) {
+                    onionHTML += `
+                        <div class="result-row">
+                            <div class="result-label">ONION URL</div>
+                            <div class="result-value">${data.id}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.first_seen) {
+                    onionHTML += `
+                        <div class="result-row">
+                            <div class="result-label">FIRST SEEN</div>
+                            <div class="result-value">${data.first_seen}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.last_seen) {
+                    onionHTML += `
+                        <div class="result-row">
+                            <div class="result-label">LAST SEEN</div>
+                            <div class="result-value">${data.last_seen}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.languages && data.languages.length > 0) {
+                    onionHTML += `
+                        <div class="result-row">
+                            <div class="result-label">LANGUAGES</div>
+                            <div class="result-value">${data.languages.join(', ')}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.tags && data.tags.length > 0) {
+                    onionHTML += `
+                        <div class="result-row">
+                            <div class="result-label">TAGS</div>
+                            <div class="result-value">
+                                <div class="tags-container">
+                    `;
+                    
+                    data.tags.forEach(tag => {
+                        onionHTML += `<span class="tag">${tag}</span>`;
+                    });
+                    
+                    onionHTML += `
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                if (data.titles && data.titles.length > 0) {
+                    onionHTML += `
+                        <div class="result-row">
+                            <div class="result-label">TITLES</div>
+                            <div class="result-value">
+                                <div class="info-grid">
+                    `;
+                    
+                    data.titles.slice(0, 10).forEach(title => {
+                        onionHTML += `
+                            <div class="info-item">
+                                <div class="info-value">${title}</div>
+                            </div>
+                        `;
+                    });
+                    
+                    onionHTML += `
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                onionHTML += `</div><div class="credit">CREDIT: Batman 🦇</div>`;
+                
+                resultContainer.innerHTML = onionHTML;
+            }
+            
+            function showValidationError(title, message, example) {
+                resultContainer.innerHTML = `
+                    <div class="validation-error">
+                        <i class="fas fa-exclamation-triangle"></i><br>
+                        <strong>${title}</strong><br>
+                        ${message}<br>
+                        <div class="example-number">EXAMPLE: ${example}</div>
+                    </div>
+                `;
+            }
+            
+            function showNoData() {
+                resultContainer.innerHTML = `
+                    <div class="no-data">
+                        <i class="fas fa-exclamation-circle"></i><br>
+                        DATA NOT FOUND IN DATABASE
+                    </div>
+                `;
+            }
+            
+            function showError(message) {
+                resultContainer.innerHTML = `
+                    <div class="no-data">
+                        <i class="fas fa-exclamation-triangle"></i><br>
+                        ${message}
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
